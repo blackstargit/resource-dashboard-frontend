@@ -28,6 +28,7 @@ export function ProjectRules({ totals }: { totals: ProjectTotal[] }) {
       /* shown from add.error */
     }
   };
+  const blank = !match.trim() || !project.trim();
   const mutationError = add.isError ? ruleError(add.error) : del.isError ? ruleError(del.error) : null;
 
   return (
@@ -71,7 +72,10 @@ export function ProjectRules({ totals }: { totals: ProjectTotal[] }) {
                   <td className="px-5 py-2 text-right">
                     <button
                       type="button"
-                      onClick={() => deleteRule(r.id)}
+                      onClick={() => {
+                        add.reset();
+                        deleteRule(r.id);
+                      }}
                       disabled={del.isLoading}
                       aria-label={`Delete ${r.kind} rule ${r.match}`}
                       className="p-1 rounded text-[var(--text-faint)] hover:text-[var(--crit)] disabled:opacity-50"
@@ -98,18 +102,24 @@ export function ProjectRules({ totals }: { totals: ProjectTotal[] }) {
           <label htmlFor={`${id}-match`} className="text-xs text-[var(--text-faint)]">
             {kind === "group" ? "Group name" : "Command line contains"}
           </label>
-          <input id={`${id}-match`} required maxLength={200} value={match} onChange={(e) => setMatch(e.target.value)} className={`${field} mono`} />
+          <input id={`${id}-match`} required maxLength={200} value={match} onChange={(e) => {
+              add.reset();
+              setMatch(e.target.value);
+            }} className={`${field} mono`} />
         </div>
         <div className="flex flex-col gap-1 flex-1 min-w-48">
           <label htmlFor={`${id}-project`} className="text-xs text-[var(--text-faint)]">Project</label>
-          <input id={`${id}-project`} required maxLength={64} list={`${id}-projects`} value={project} onChange={(e) => setProject(e.target.value)} className={field} />
+          <input id={`${id}-project`} required maxLength={64} list={`${id}-projects`} value={project} onChange={(e) => {
+              add.reset();
+              setProject(e.target.value);
+            }} className={field} />
           <datalist id={`${id}-projects`}>
             {knownProjects(totals, rules).map((p) => <option key={p} value={p} />)}
           </datalist>
         </div>
         <button
           type="submit"
-          disabled={add.isLoading}
+          disabled={add.isLoading || blank}
           className="text-sm font-medium px-4 py-1.5 rounded-[var(--radius-sm)] bg-[var(--accent)] text-[var(--text)] disabled:opacity-50"
         >
           {add.isLoading ? "Adding…" : "Add rule"}

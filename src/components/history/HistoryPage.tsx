@@ -40,11 +40,14 @@ export function HistoryPage() {
       /* not remembered; still applied */
     }
   };
-  // `data` keeps the last result while a new range loads or a poll fails; format it by its own range.
-  const { data, isLoading, error } = useGetHistoryQuery(range, { pollingInterval: 60_000 });
-  // Buttons beyond the retention period would only repeat "all"; keep the last known value while a range loads.
-  const retention = data?.retention_days;
+  // Retention is only known once a response arrives; until then the stored range is queried as is.
+  const [retention, setRetention] = useState<number | undefined>();
   const visibleRanges = RANGES.filter((r) => retention == null || (RANGE_DAYS[r] ?? 0) <= retention);
+  // A stored range hidden by retention is clamped to "all" without overwriting the stored preference.
+  const eff = visibleRanges.includes(range) ? range : "all";
+  // `data` keeps the last result while a new range loads or a poll fails; format it by its own range.
+  const { data, isLoading, error } = useGetHistoryQuery(eff, { pollingInterval: 60_000 });
+  if (data && data.retention_days !== retention) setRetention(data.retention_days);
   const view = useMemo(() => (data ? prepare(data) : null), [data]);
   const colors = view?.colors;
   const colorFor = useCallback((p: string) => colors?.get(p) ?? OTHER_COLOR, [colors]);
@@ -67,12 +70,12 @@ export function HistoryPage() {
             <button
               key={r}
               type="button"
-              aria-pressed={range === r}
+              aria-pressed={eff === r}
               onClick={() => setRange(r)}
               className="mono text-xs font-medium px-3 py-1 rounded-[6px] transition-colors"
               style={{
-                color: range === r ? "var(--text)" : "var(--text-faint)",
-                background: range === r ? "var(--accent)" : "transparent",
+                color: eff === r ? "var(--text)" : "var(--text-faint)",
+                background: eff === r ? "var(--accent)" : "transparent",
               }}
             >
               {r === "all" ? (retention ? `All (${retention} d)` : "All") : r}
@@ -90,7 +93,7 @@ export function HistoryPage() {
           No history in this range yet. The sampler records one point per minute.
         </div>
       ) : (
-        <div className={`flex flex-col gap-5 transition-opacity ${data.range !== range ? "opacity-60" : ""}`}>
+        <div className={`flex flex-col gap-5 transition-opacity ${data.range !== eff ? "opacity-60" : ""}`}>
           <div className={`grid gap-5 ${view.gpuIds.length ? "lg:grid-cols-2" : ""}`}>
             {view.gpuIds.length > 0 && (
               <ChartCard
