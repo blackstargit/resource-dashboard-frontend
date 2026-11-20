@@ -81,7 +81,7 @@ function Dashboard() {
             <h1 className="text-base font-semibold tracking-tight">
               Resource Dashboard
             </h1>
-            <nav aria-label="Primary" className="flex items-center gap-4 ml-4 text-sm">
+            <nav aria-label="Primary" className="flex items-center gap-3 sm:gap-4 ml-2 sm:ml-4 text-sm">
               {(
                 [
                   ["live", "#/", "Live"],
@@ -104,7 +104,7 @@ function Dashboard() {
             </nav>
           </div>
 
-          <div className="flex items-center gap-5 text-sm">
+          <div className="flex items-center gap-3 sm:gap-5 text-sm">
             {stats.system.battery_percent !== null && (
               <span className="hidden sm:flex items-center gap-1.5 text-[var(--text-muted)]">
                 {stats.system.battery_plugged ? (
@@ -128,7 +128,8 @@ function Dashboard() {
                   isConnected ? "bg-[var(--ok)] dot-live" : "bg-[var(--warn)]"
                 }`}
               />
-              {isConnected ? "Live" : "Reconnecting"}
+              {/* Label hidden on phones (it collides with the nav); the dot still shows state. */}
+              <span className="sr-only sm:not-sr-only">{isConnected ? "Live" : "Reconnecting"}</span>
             </span>
 
             <button

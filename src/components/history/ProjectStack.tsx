@@ -5,18 +5,17 @@ import { OTHER_COLOR } from "../../lib/colors";
 import { fmtPct, fmtPctTick } from "../../lib/format";
 import { ChartCard, TimeChart, type LegendItem, type Row } from "./TimeChart";
 
-const TOP = 6;
-
 /**
  * Stacked area of each project's share of host capacity, with the host total
  * drawn on top. The gap between the stack and the line is usage no project
- * claimed (kernel, unattributed processes). Projects past the top 6 by total
- * fold into "Other".
+ * claimed (kernel, unattributed processes). Projects outside `top` (the same
+ * ranking that picks the colors) fold into "Other".
  */
 export function ProjectStack({
   title,
   series,
   metric,
+  top,
   colorFor,
   times,
   host,
@@ -25,6 +24,8 @@ export function ProjectStack({
   title: string;
   series: HistoryProjectPoint[];
   metric: "cpu_avg" | "gpu_util_avg";
+  /** Projects that get their own band, in stack order. */
+  top: string[];
   colorFor: (project: string) => string;
   /** Every bucket start on the shared timeline, gaps included. */
   times: number[];
@@ -33,14 +34,10 @@ export function ProjectStack({
   range: HistoryRange;
 }) {
   const { rows, keys } = useMemo(() => {
-    const sums = new Map<string, number>();
-    for (const p of series) sums.set(p.project, (sums.get(p.project) ?? 0) + (p[metric] ?? 0));
-    const ranked = [...sums].filter(([, v]) => v > 0).sort((a, b) => b[1] - a[1]).map(([k]) => k);
-    const top = ranked.slice(0, TOP);
     // Data keys are indexes, not names: recharts reads dotted keys as paths.
     const keys = top.map((name, i) => ({ key: `p${i}`, name, color: colorFor(name) }));
-    if (ranked.length > TOP) keys.push({ key: "other", name: "Other", color: OTHER_COLOR });
     const keyOf = new Map(top.map((name, i) => [name, `p${i}`]));
+    if (series.some((p) => (p[metric] ?? 0) > 0 && !keyOf.has(p.project))) keys.push({ key: "other", name: "Other", color: OTHER_COLOR });
 
     const byT = new Map<number, Row>();
     for (const t of times) {
@@ -59,7 +56,7 @@ export function ProjectStack({
       if (k in row) row[k] = (row[k] ?? 0) + v;
     }
     return { rows: times.map((t) => byT.get(t) ?? { t }), keys };
-  }, [series, metric, colorFor, times, host]);
+  }, [series, metric, top, colorFor, times, host]);
 
   const legend: LegendItem[] = [
     ...keys.map((k) => ({ name: k.name, color: k.color, kind: "area" as const })),

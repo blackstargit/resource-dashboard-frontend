@@ -38,7 +38,8 @@ export function HistoryPage() {
       /* not remembered; still applied */
     }
   };
-  const { data, isLoading, isFetching, error } = useGetHistoryQuery(range, { pollingInterval: 60_000 });
+  // `data` keeps the last result while a new range loads or a poll fails; format it by its own range.
+  const { data, isLoading, error } = useGetHistoryQuery(range, { pollingInterval: 60_000 });
   const view = useMemo(() => (data ? prepare(data) : null), [data]);
   const colors = view?.colors;
   const colorFor = useCallback((p: string) => colors?.get(p) ?? OTHER_COLOR, [colors]);
@@ -52,6 +53,7 @@ export function HistoryPage() {
             <span className="text-xs text-[var(--text-faint)]">
               {fmtBucketWidth(data.bucket)} buckets · {data.cpu_count} cores
               {view && view.gpuIds.length > 0 && ` · ${view.gpuIds.length} GPUs`}
+              {error && <span className="text-[var(--warn)]"> · update failed, showing last data</span>}
             </span>
           )}
         </div>
@@ -74,7 +76,7 @@ export function HistoryPage() {
         </div>
       </div>
 
-      {error ? (
+      {error && !data ? (
         <div className="card p-6 text-sm text-[var(--crit)]">Could not load history.</div>
       ) : isLoading || !data || !view ? (
         <div className="card p-6 text-sm text-[var(--text-muted)] animate-pulse">Loading history…</div>
@@ -83,7 +85,7 @@ export function HistoryPage() {
           No history in this range yet. The sampler records one point per minute.
         </div>
       ) : (
-        <div className={`flex flex-col gap-5 transition-opacity ${isFetching ? "opacity-60" : ""}`}>
+        <div className={`flex flex-col gap-5 transition-opacity ${data.range !== range ? "opacity-60" : ""}`}>
           <div className={`grid gap-5 ${view.gpuIds.length ? "lg:grid-cols-2" : ""}`}>
             {view.gpuIds.length > 0 && (
               <ChartCard
@@ -91,7 +93,7 @@ export function HistoryPage() {
                 note="avg line, peak band"
                 legend={view.gpuIds.map((id, i) => ({ name: `GPU ${id}`, color: SERIES[i % SERIES.length], kind: "line" }))}
               >
-                <TimeChart rows={view.gpuRows} range={range} yTick={fmtPctTick} tipFmt={fmtPct} yDomain={[0, 100]}>
+                <TimeChart rows={view.gpuRows} range={data.range} yTick={fmtPctTick} tipFmt={fmtPct} yDomain={[0, 100]}>
                   {view.gpuIds.map((id, i) => [
                     <Area
                       key={`band${id}`}
@@ -127,7 +129,7 @@ export function HistoryPage() {
                 { name: "RAM", color: SERIES[2], kind: "line" },
               ]}
             >
-              <TimeChart rows={view.hostRows} range={range} yTick={fmtPctTick} tipFmt={fmtPct} yDomain={[0, 100]}>
+              <TimeChart rows={view.hostRows} range={data.range} yTick={fmtPctTick} tipFmt={fmtPct} yDomain={[0, 100]}>
                 {(
                   [
                     ["cpu", "CPU", SERIES[0]],
@@ -166,20 +168,22 @@ export function HistoryPage() {
               title="Who used the GPU"
               series={data.projects}
               metric="gpu_util_avg"
+              top={view.top.gpu_util_avg}
               colorFor={colorFor}
               times={view.times}
               host={view.gpuMean}
-              range={range}
+              range={data.range}
             />
           )}
           <ProjectStack
             title="Who used the CPU"
             series={data.projects}
             metric="cpu_avg"
+            top={view.top.cpu_avg}
             colorFor={colorFor}
             times={view.times}
             host={view.cpuHost}
-            range={range}
+            range={data.range}
           />
 
           <ChartCard
@@ -190,13 +194,13 @@ export function HistoryPage() {
               { name: "TX", color: SERIES[1], kind: "line" },
             ]}
           >
-            <TimeChart rows={view.hostRows} range={range} yTick={fmtRateStr} tipFmt={fmtRateStr} yWidth={72}>
+            <TimeChart rows={view.hostRows} range={data.range} yTick={fmtRateStr} tipFmt={fmtRateStr} yWidth={72}>
               <Line type="monotone" dataKey="rx_avg" name="RX" stroke={SERIES[0]} strokeWidth={2} dot={false} connectNulls={false} isAnimationActive={false} />
               <Line type="monotone" dataKey="tx_avg" name="TX" stroke={SERIES[1]} strokeWidth={2} dot={false} connectNulls={false} isAnimationActive={false} />
             </TimeChart>
           </ChartCard>
 
-          <ProjectTable totals={data.totals} range={range} now={data.now} colorFor={colorFor} />
+          <ProjectTable totals={data.totals} range={data.range} now={data.now} colorFor={colorFor} />
         </div>
       )}
     </main>

@@ -4,10 +4,11 @@ import { projectColors } from "./colors";
 
 /** Pivot the response onto one evenly spaced timeline so every chart shares an x-axis and shows the same gaps. */
 export function prepare(data: HistoryResponse) {
-  const { host, gpus, bucket, totals } = data;
+  const { host, gpus, bucket, totals, now } = data;
   const times: number[] = [];
-  if (host.length)
-    for (let t = host[0].t; t <= host[host.length - 1].t; t += bucket) times.push(t);
+  // Run to "now", so a stalled sampler shows as a trailing gap.
+  const end = host.length ? Math.max(host[host.length - 1].t, Math.floor(now / bucket) * bucket) : 0;
+  if (host.length) for (let t = host[0].t; t <= end; t += bucket) times.push(t);
 
   const hostBy = new Map(host.map((h) => [h.t, h]));
   const hostRows: Row[] = times.map((t) => {
@@ -28,10 +29,11 @@ export function prepare(data: HistoryResponse) {
   const gpuRows = times.map((t) => gpuBy.get(t) ?? { t });
   const cpuHost = new Map(host.map((h) => [h.t, h.cpu_avg]));
 
-  // Colors for the projects that get their own stack band; the rest are "Other".
-  const top = (k: "gpu_hours" | "cpu_core_hours") =>
+  // The projects that get their own stack band (the rest are "Other"), and their colors.
+  const rank = (k: "gpu_hours" | "cpu_core_hours") =>
     [...totals].filter((p) => (p[k] ?? 0) > 0).sort((a, b) => (b[k] ?? 0) - (a[k] ?? 0)).slice(0, 6).map((p) => p.project);
-  const colors = projectColors([...new Set([...top("gpu_hours"), ...top("cpu_core_hours")])]);
+  const top = { gpu_util_avg: rank("gpu_hours"), cpu_avg: rank("cpu_core_hours") };
+  const colors = projectColors([...new Set([...top.gpu_util_avg, ...top.cpu_avg])]);
 
-  return { times, hostRows, gpuIds, gpuRows, gpuMean, cpuHost, colors };
+  return { times, hostRows, gpuIds, gpuRows, gpuMean, cpuHost, top, colors };
 }

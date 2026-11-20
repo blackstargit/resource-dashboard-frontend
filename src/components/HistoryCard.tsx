@@ -1,6 +1,7 @@
+import { useMemo } from "react";
 import { Line, LineChart, ResponsiveContainer, YAxis } from "recharts";
 import { useGetHistoryQuery } from "../store/api";
-import { SERIES, projectColors } from "../lib/colors";
+import { SERIES, projectColor } from "../lib/colors";
 import { fmtHours, fmtPct } from "../lib/format";
 import { prepare } from "../lib/historyView";
 
@@ -28,13 +29,13 @@ function Spark({ label, color, values }: { label: string; color: string; values:
 /** Compact 24 h summary linking to the History page; hidden until there is history. */
 export function HistoryCard() {
   const { data } = useGetHistoryQuery("24h", { pollingInterval: 300_000 });
-  if (!data || data.totals.length === 0) return null;
+  // Re-rendered on every live tick; only re-pivot when the history itself changes.
+  const view = useMemo(() => (data ? prepare(data) : null), [data]);
+  if (!data || !view || data.totals.length === 0) return null;
 
-  const view = prepare(data);
   const top = [...data.totals]
     .sort((a, b) => (b.gpu_hours ?? 0) - (a.gpu_hours ?? 0) || b.cpu_core_hours - a.cpu_core_hours)
     .slice(0, 3);
-  const colors = projectColors(top.map((p) => p.project));
 
   return (
     <section className="card p-4 flex flex-col gap-3" aria-label="Last 24 hours">
@@ -52,10 +53,10 @@ export function HistoryCard() {
         <ul className="flex flex-col gap-1 text-xs min-w-0">
           {top.map((p) => (
             <li key={p.project} className="flex items-center gap-2 min-w-0">
-              <span className="w-2 h-2 rounded-full shrink-0" style={{ background: colors.get(p.project) }} aria-hidden />
+              <span className="w-2 h-2 rounded-full shrink-0" style={{ background: view.colors.get(p.project) ?? projectColor(p.project) }} aria-hidden />
               <span className="truncate flex-1">{p.project}</span>
               <span className="mono text-[var(--text-muted)] whitespace-nowrap">
-                {p.gpu_hours != null && `${fmtHours(p.gpu_hours)} GPU · `}
+                {p.gpu_hours ? `${fmtHours(p.gpu_hours)} GPU · ` : null}
                 {fmtHours(p.cpu_core_hours)} CPU
               </span>
             </li>
