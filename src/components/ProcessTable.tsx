@@ -3,6 +3,7 @@ import { Search, X } from "lucide-react";
 import { useProcessList } from "../hooks/useProcessList";
 import { useGetMeQuery } from "../store/api";
 import { levelColor } from "../lib/colors";
+import { fmtMb } from "../lib/format";
 import type { ProcessSortKey } from "../types";
 
 const TABS: { key: ProcessSortKey; label: string }[] = [
@@ -10,9 +11,6 @@ const TABS: { key: ProcessSortKey; label: string }[] = [
   { key: "memory", label: "Memory" },
   { key: "gpu_memory", label: "GPU" },
 ];
-
-const fmtMb = (mb: number) =>
-  mb >= 1000 ? `${(mb / 1024).toFixed(2)} GB` : `${mb.toFixed(0)} MB`;
 
 export const ProcessTable: React.FC = () => {
   const [sortBy, setSortBy] = useState<ProcessSortKey>("cpu");
