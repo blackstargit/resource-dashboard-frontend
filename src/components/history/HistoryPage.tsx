@@ -8,8 +8,10 @@ import { prepare } from "../../lib/historyView";
 import { ChartCard, TimeChart, type Row } from "./TimeChart";
 import { ProjectStack } from "./ProjectStack";
 import { ProjectTable } from "./ProjectTable";
+import { ProjectRules } from "./ProjectRules";
 
-const RANGES: HistoryRange[] = ["1h", "24h", "7d", "30d", "90d"];
+const RANGES: HistoryRange[] = ["1h", "24h", "7d", "30d", "all"];
+const RANGE_DAYS: Partial<Record<HistoryRange, number>> = { "7d": 7, "30d": 30 };
 const RANGE_KEY = "history.range";
 
 function loadRange(): HistoryRange {
@@ -40,6 +42,9 @@ export function HistoryPage() {
   };
   // `data` keeps the last result while a new range loads or a poll fails; format it by its own range.
   const { data, isLoading, error } = useGetHistoryQuery(range, { pollingInterval: 60_000 });
+  // Buttons beyond the retention period would only repeat "all"; keep the last known value while a range loads.
+  const retention = data?.retention_days;
+  const visibleRanges = RANGES.filter((r) => retention == null || (RANGE_DAYS[r] ?? 0) <= retention);
   const view = useMemo(() => (data ? prepare(data) : null), [data]);
   const colors = view?.colors;
   const colorFor = useCallback((p: string) => colors?.get(p) ?? OTHER_COLOR, [colors]);
@@ -58,7 +63,7 @@ export function HistoryPage() {
           )}
         </div>
         <div role="group" aria-label="Time range" className="flex gap-1 rounded-[var(--radius-sm)] bg-[var(--surface-2)] p-1">
-          {RANGES.map((r) => (
+          {visibleRanges.map((r) => (
             <button
               key={r}
               type="button"
@@ -70,7 +75,7 @@ export function HistoryPage() {
                 background: range === r ? "var(--accent)" : "transparent",
               }}
             >
-              {r}
+              {r === "all" ? (retention ? `All (${retention} d)` : "All") : r}
             </button>
           ))}
         </div>
@@ -203,6 +208,8 @@ export function HistoryPage() {
           <ProjectTable totals={data.totals} range={data.range} now={data.now} colorFor={colorFor} />
         </div>
       )}
+
+      <ProjectRules totals={data?.totals ?? []} />
     </main>
   );
 }

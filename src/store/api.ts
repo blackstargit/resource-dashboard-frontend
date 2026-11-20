@@ -21,6 +21,7 @@ import type {
   HistoryResponse,
   ProcessListResponse,
   ProcessSortKey,
+  ProjectRule,
 } from "../types";
 
 export const API_BASE = "/api/v1";
@@ -60,7 +61,7 @@ const signedBaseQuery: BaseQueryFn<
 export const dashboardApi = createApi({
   reducerPath: "dashboardApi",
   baseQuery: signedBaseQuery,
-  tagTypes: ["Session", "Processes"],
+  tagTypes: ["Session", "Processes", "History", "Rules"],
   endpoints: (build) => ({
     getMe: build.query<{ authenticated: boolean; allow_process_kill: boolean }, void>({
       query: () => "/auth/me",
@@ -139,6 +140,7 @@ export const dashboardApi = createApi({
 
     getHistory: build.query<HistoryResponse, HistoryRange>({
       query: (range) => `/history?range=${range}`,
+      providesTags: ["History"],
     }),
 
     getHistoryProcesses: build.query<
@@ -147,6 +149,23 @@ export const dashboardApi = createApi({
     >({
       query: ({ range, project }) =>
         `/history/processes?range=${range}&project=${encodeURIComponent(project)}`,
+      providesTags: ["History"],
+    }),
+
+    getRules: build.query<ProjectRule[], void>({
+      query: () => "/history/rules",
+      providesTags: ["Rules"],
+    }),
+
+    // A rule changes labels everywhere, so refetch rules, history and the live list.
+    addRule: build.mutation<ProjectRule, Omit<ProjectRule, "id">>({
+      query: (body) => ({ url: "/history/rules", method: "POST", body }),
+      invalidatesTags: ["Rules", "History", "Processes"],
+    }),
+
+    deleteRule: build.mutation<void, number>({
+      query: (id) => ({ url: `/history/rules/${id}`, method: "DELETE" }),
+      invalidatesTags: ["Rules", "History", "Processes"],
     }),
 
     killProcess: build.mutation<{ pid: number; terminated: boolean }, number>({
@@ -163,5 +182,8 @@ export const {
   useGetProcessesQuery,
   useGetHistoryQuery,
   useGetHistoryProcessesQuery,
+  useGetRulesQuery,
+  useAddRuleMutation,
+  useDeleteRuleMutation,
   useKillProcessMutation,
 } = dashboardApi;

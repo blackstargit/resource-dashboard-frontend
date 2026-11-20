@@ -99,6 +99,10 @@ export interface TopProcess {
   memory_percent: number;
   gpu_memory_mb: number | null;
   gpu_id: number | null;
+  /** Rule-resolved labels; `cmdline` has secrets redacted by the server. */
+  group: string;
+  project: string;
+  cmdline: string;
 }
 
 export interface ProcessListResponse {
@@ -111,7 +115,7 @@ export interface ProcessListResponse {
 
 export type ProcessSortKey = "cpu" | "memory" | "gpu_memory";
 
-export type HistoryRange = "1h" | "24h" | "7d" | "30d" | "90d";
+export type HistoryRange = "1h" | "24h" | "7d" | "30d" | "all";
 
 /** Per-bucket host usage; `t` is the bucket start in epoch seconds. */
 export interface HistoryHostPoint {
@@ -170,6 +174,7 @@ export interface HistoryResponse {
   gpus: HistoryGpuPoint[];
   projects: HistoryProjectPoint[];
   totals: ProjectTotal[];
+  retention_days: number;
 }
 
 export interface HistoryProcess {
@@ -177,4 +182,11 @@ export interface HistoryProcess {
   cpu_core_hours: number;
   ram_avg_mb: number;
   gpu_mem_peak_mb: number | null;
+}
+
+export interface ProjectRule {
+  id: number;
+  kind: "group" | "command";
+  match: string;
+  project: string;
 }
