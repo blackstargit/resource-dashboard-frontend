@@ -1,4 +1,4 @@
-import { useEffect } from "react";
+import { useEffect, useState } from "react";
 import { useResourceStats } from "./hooks/useResourceStats";
 import { Login } from "./components/Login";
 import { useGetMeQuery, useLogoutMutation } from "./store/api";
@@ -7,6 +7,7 @@ import { ProcessTable } from "./components/ProcessTable";
 import { LoadChart } from "./components/LoadChart";
 import { CpuPanel } from "./components/CpuPanel";
 import { MemoryPanel } from "./components/MemoryPanel";
+import { HistoryPage } from "./components/history/HistoryPage";
 import { SysInfo, NetworkCard, DisksCard } from "./components/RailCards";
 import {
   Activity,
@@ -16,7 +17,19 @@ import {
   LogOut,
 } from "lucide-react";
 
+function useHashRoute(): "live" | "history" {
+  const get = (): "live" | "history" => (window.location.hash === "#/history" ? "history" : "live");
+  const [route, setRoute] = useState(get);
+  useEffect(() => {
+    const onChange = () => setRoute(get());
+    window.addEventListener("hashchange", onChange);
+    return () => window.removeEventListener("hashchange", onChange);
+  }, []);
+  return route;
+}
+
 function Dashboard() {
+  const route = useHashRoute();
   const { stats, history, isConnected, error } = useResourceStats();
   const { refetch } = useGetMeQuery();
   const [logout] = useLogoutMutation();
@@ -66,6 +79,26 @@ function Dashboard() {
             <h1 className="text-base font-semibold tracking-tight">
               Resource Dashboard
             </h1>
+            <nav className="flex items-center gap-4 ml-4 text-sm">
+              {(
+                [
+                  ["live", "#/", "Live"],
+                  ["history", "#/history", "History"],
+                ] as const
+              ).map(([key, href, label]) => (
+                <a
+                  key={key}
+                  href={href}
+                  className={
+                    route === key
+                      ? "text-[var(--text)] font-medium"
+                      : "text-[var(--text-muted)] hover:text-[var(--text)] transition-colors"
+                  }
+                >
+                  {label}
+                </a>
+              ))}
+            </nav>
           </div>
 
           <div className="flex items-center gap-5 text-sm">
@@ -106,6 +139,9 @@ function Dashboard() {
         </div>
       </header>
 
+      {route === "history" ? (
+        <HistoryPage />
+      ) : (
       <main className="max-w-[1600px] mx-auto px-6 py-6 flex flex-col gap-5">
         {/* Primary (main) + secondary (rail) */}
         <div className="grid lg:grid-cols-[1fr_280px] gap-5 items-start">
@@ -140,6 +176,7 @@ function Dashboard() {
         <LoadChart history={history} />
         <ProcessTable />
       </main>
+      )}
     </div>
   );
 }

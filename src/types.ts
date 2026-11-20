@@ -110,3 +110,71 @@ export interface ProcessListResponse {
 }
 
 export type ProcessSortKey = "cpu" | "memory" | "gpu_memory";
+
+export type HistoryRange = "1h" | "24h" | "7d" | "30d" | "90d";
+
+/** Per-bucket host usage; `t` is the bucket start in epoch seconds. */
+export interface HistoryHostPoint {
+  t: number;
+  cpu_avg: number;
+  cpu_max: number;
+  ram_avg: number;
+  ram_max: number;
+  rx_avg: number;
+  rx_max: number;
+  tx_avg: number;
+  tx_max: number;
+}
+
+export interface HistoryGpuPoint {
+  t: number;
+  gpu: number;
+  util_avg: number;
+  util_max: number;
+  mem_avg_mb: number;
+  mem_max_mb: number;
+  temp_max: number | null;
+}
+
+export interface HistoryProjectPoint {
+  t: number;
+  project: string;
+  cpu_avg: number;
+  cpu_max: number;
+  ram_avg_mb: number;
+  ram_max_mb: number;
+  gpu_util_avg: number | null;
+  gpu_util_max: number | null;
+  gpu_mem_avg_mb: number | null;
+  gpu_mem_max_mb: number | null;
+}
+
+export interface ProjectTotal {
+  project: string;
+  cpu_core_hours: number;
+  gpu_hours: number | null;
+  ram_avg_mb: number;
+  gpu_mem_peak_mb: number | null;
+  active_hours: number;
+  /** Epoch seconds, null if never active in the range. */
+  last_active: number | null;
+}
+
+export interface HistoryResponse {
+  range: HistoryRange;
+  bucket: number;
+  now: number;
+  cpu_count: number;
+  gpu_count: number;
+  host: HistoryHostPoint[];
+  gpus: HistoryGpuPoint[];
+  projects: HistoryProjectPoint[];
+  totals: ProjectTotal[];
+}
+
+export interface HistoryProcess {
+  name: string;
+  cpu_core_hours: number;
+  ram_avg_mb: number;
+  gpu_mem_peak_mb: number | null;
+}

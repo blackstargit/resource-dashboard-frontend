@@ -15,7 +15,13 @@ import {
   authHeaders,
   type Session,
 } from "../lib/authCrypto";
-import type { ProcessListResponse, ProcessSortKey } from "../types";
+import type {
+  HistoryProcess,
+  HistoryRange,
+  HistoryResponse,
+  ProcessListResponse,
+  ProcessSortKey,
+} from "../types";
 
 export const API_BASE = "/api/v1";
 
@@ -131,6 +137,18 @@ export const dashboardApi = createApi({
       providesTags: ["Processes"],
     }),
 
+    getHistory: build.query<HistoryResponse, HistoryRange>({
+      query: (range) => `/history?range=${range}`,
+    }),
+
+    getHistoryProcesses: build.query<
+      { project: string; processes: HistoryProcess[] },
+      { range: HistoryRange; project: string }
+    >({
+      query: ({ range, project }) =>
+        `/history/processes?range=${range}&project=${encodeURIComponent(project)}`,
+    }),
+
     killProcess: build.mutation<{ pid: number; terminated: boolean }, number>({
       query: (pid) => ({ url: `/resources/processes/${pid}`, method: "DELETE" }),
       invalidatesTags: ["Processes"],
@@ -143,5 +161,7 @@ export const {
   useLoginMutation,
   useLogoutMutation,
   useGetProcessesQuery,
+  useGetHistoryQuery,
+  useGetHistoryProcessesQuery,
   useKillProcessMutation,
 } = dashboardApi;
