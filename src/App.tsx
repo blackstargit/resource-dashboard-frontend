@@ -4,6 +4,7 @@ import { Login } from "./components/Login";
 import { useGetMeQuery, useLogoutMutation } from "./store/api";
 import { GPUCard } from "./components/GPUCard";
 import { ProcessTable } from "./components/ProcessTable";
+import { HistoryCard } from "./components/HistoryCard";
 import { LoadChart } from "./components/LoadChart";
 import { CpuPanel } from "./components/CpuPanel";
 import { MemoryPanel } from "./components/MemoryPanel";
@@ -17,8 +18,9 @@ import {
   LogOut,
 } from "lucide-react";
 
+const get = (): "live" | "history" => (window.location.hash === "#/history" ? "history" : "live");
+
 function useHashRoute(): "live" | "history" {
-  const get = (): "live" | "history" => (window.location.hash === "#/history" ? "history" : "live");
   const [route, setRoute] = useState(get);
   useEffect(() => {
     const onChange = () => setRoute(get());
@@ -79,7 +81,7 @@ function Dashboard() {
             <h1 className="text-base font-semibold tracking-tight">
               Resource Dashboard
             </h1>
-            <nav className="flex items-center gap-4 ml-4 text-sm">
+            <nav aria-label="Primary" className="flex items-center gap-4 ml-4 text-sm">
               {(
                 [
                   ["live", "#/", "Live"],
@@ -89,6 +91,7 @@ function Dashboard() {
                 <a
                   key={key}
                   href={href}
+                  aria-current={route === key ? "page" : undefined}
                   className={
                     route === key
                       ? "text-[var(--text)] font-medium"
@@ -142,40 +145,41 @@ function Dashboard() {
       {route === "history" ? (
         <HistoryPage />
       ) : (
-      <main className="max-w-[1600px] mx-auto px-6 py-6 flex flex-col gap-5">
-        {/* Primary (main) + secondary (rail) */}
-        <div className="grid lg:grid-cols-[1fr_280px] gap-5 items-start">
-          <div className="flex flex-col gap-5 min-w-0">
-            <div className="grid sm:grid-cols-2 gap-5">
-              <CpuPanel cpu={stats.cpu} />
-              <MemoryPanel ram={stats.ram} />
+        <main className="max-w-[1600px] mx-auto px-6 py-6 flex flex-col gap-5">
+          {/* Primary (main) + secondary (rail) */}
+          <div className="grid lg:grid-cols-[1fr_280px] gap-5 items-start">
+            <div className="flex flex-col gap-5 min-w-0">
+              <div className="grid sm:grid-cols-2 gap-5">
+                <CpuPanel cpu={stats.cpu} />
+                <MemoryPanel ram={stats.ram} />
+              </div>
+
+              {gpus.length > 0 && (
+                <section className="flex flex-col gap-3">
+                  <h2 className="text-sm font-medium text-[var(--text-muted)]">
+                    GPUs · {gpus.length}
+                  </h2>
+                  <div className="grid sm:grid-cols-2 2xl:grid-cols-3 gap-4">
+                    {gpus.map((gpu) => (
+                      <GPUCard key={gpu.gpu_id} gpu={gpu} />
+                    ))}
+                  </div>
+                </section>
+              )}
             </div>
 
-            {gpus.length > 0 && (
-              <section className="flex flex-col gap-3">
-                <h2 className="text-sm font-medium text-[var(--text-muted)]">
-                  GPUs · {gpus.length}
-                </h2>
-                <div className="grid sm:grid-cols-2 2xl:grid-cols-3 gap-4">
-                  {gpus.map((gpu) => (
-                    <GPUCard key={gpu.gpu_id} gpu={gpu} />
-                  ))}
-                </div>
-              </section>
-            )}
+            <aside className="flex flex-col gap-5 lg:sticky lg:top-20 self-start">
+              <SysInfo stats={stats} />
+              <NetworkCard net={stats.network} />
+              <DisksCard disks={stats.disks} />
+            </aside>
           </div>
 
-          <aside className="flex flex-col gap-5 lg:sticky lg:top-20 self-start">
-            <SysInfo stats={stats} />
-            <NetworkCard net={stats.network} />
-            <DisksCard disks={stats.disks} />
-          </aside>
-        </div>
-
-        {/* Full-width history + processes */}
-        <LoadChart history={history} />
-        <ProcessTable />
-      </main>
+          {/* Full-width history + processes */}
+          <HistoryCard />
+          <LoadChart history={history} />
+          <ProcessTable />
+        </main>
       )}
     </div>
   );

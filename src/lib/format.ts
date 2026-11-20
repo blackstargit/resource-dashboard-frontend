@@ -50,3 +50,6 @@ export function fmtAgo(seconds: number): string {
 
 export const fmtPct = (v: number) => `${v.toFixed(1)}%`;
 export const fmtPctTick = (v: number) => `${Math.round(v)}%`;
+
+export const fmtHours = (h: number | null) =>
+  h == null ? "—" : h > 0 && h < 0.05 ? "<0.1 h" : `${h.toFixed(1)} h`;

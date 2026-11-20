@@ -2,10 +2,8 @@ import { Fragment, useState } from "react";
 import { ChevronRight } from "lucide-react";
 import { useGetHistoryProcessesQuery } from "../../store/api";
 import type { HistoryRange, ProjectTotal } from "../../types";
-import { fmtAgo, fmtMb } from "../../lib/format";
+import { fmtAgo, fmtHours, fmtMb } from "../../lib/format";
 
-const fmtHours = (h: number | null) =>
-  h == null ? "—" : h > 0 && h < 0.05 ? "<0.1 h" : `${h.toFixed(1)} h`;
 const fmtMbOrDash = (mb: number | null) => (mb ? fmtMb(mb) : "—");
 
 const th = "px-4 py-2.5 text-xs font-medium text-[var(--text-faint)] text-left whitespace-nowrap";
