@@ -1,7 +1,7 @@
-import type { ProjectRule, ProjectTotal } from "../types";
+import type { ProjectRule } from "../types";
 
 /** Project names to suggest when assigning a rule: those seen in history plus those rules already target. */
-export function knownProjects(totals: ProjectTotal[], rules: ProjectRule[]): string[] {
+export function knownProjects(totals: { project: string }[], rules: ProjectRule[]): string[] {
   return [...new Set([...totals.map((t) => t.project), ...rules.map((r) => r.project)])].sort();
 }
 

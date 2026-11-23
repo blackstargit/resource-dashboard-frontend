@@ -4,7 +4,8 @@ import { useProcessList } from "../hooks/useProcessList";
 import { useGetMeQuery } from "../store/api";
 import { levelColor } from "../lib/colors";
 import { fmtMb } from "../lib/format";
-import type { ProcessSortKey } from "../types";
+import type { ProcessSortKey, TopProcess } from "../types";
+import { AssignProject } from "./AssignProject";
 
 const TABS: { key: ProcessSortKey; label: string }[] = [
   { key: "cpu", label: "CPU" },
@@ -17,6 +18,8 @@ export const ProcessTable: React.FC = () => {
   const [search, setSearch] = useState("");
   const [killingPid, setKillingPid] = useState<number | null>(null);
   const [killError, setKillError] = useState<string | null>(null);
+  // Snapshot, not a pid lookup: the dialog must outlive the row scrolling out of the 2 s poll.
+  const [assigning, setAssigning] = useState<TopProcess | null>(null);
   const { data, isLoading, error, killProcess } = useProcessList(sortBy, 25, 2000);
   // Server-side flag: terminating host processes is opt-in (ALLOW_PROCESS_KILL).
   const { data: me } = useGetMeQuery();
@@ -45,7 +48,17 @@ export const ProcessTable: React.FC = () => {
     }
   };
 
-  const colCount = 5 + (showGpu ? 1 : 0) + (canKill ? 1 : 0);
+  const assignButton = (proc: TopProcess) => (
+    <button
+      onClick={() => setAssigning(proc)}
+      aria-label={`Assign ${proc.name} (PID ${proc.pid}) to a project`}
+      className="text-xs px-2 py-1 rounded hover:bg-[var(--surface-2)] text-[var(--text-muted)] hover:text-[var(--text)] transition-colors whitespace-nowrap"
+    >
+      Assign
+    </button>
+  );
+
+  const colCount = 6 + (showGpu ? 1 : 0) + (canKill ? 1 : 0);
   const th = "px-4 py-2.5 text-xs font-medium text-[var(--text-faint)] text-left";
   const thNum = "px-4 py-2.5 text-xs font-medium text-[var(--text-faint)] text-right";
 
@@ -110,10 +123,12 @@ export const ProcessTable: React.FC = () => {
               <tr className="border-b border-[var(--border)]">
                 <th className={`${th} w-16`}>PID</th>
                 <th className={th}>Name</th>
+                <th className={`${th} hidden sm:table-cell`}>Project</th>
                 <th className={thNum}>CPU%</th>
                 <th className={thNum}>Memory</th>
                 <th className={thNum}>Mem%</th>
                 {showGpu && <th className={thNum}>GPU Mem</th>}
+                <th className={`${thNum} hidden sm:table-cell`}><span className="sr-only">Assign</span></th>
                 {canKill && <th className={`${thNum} w-12`}></th>}
               </tr>
             </thead>
@@ -148,9 +163,19 @@ export const ProcessTable: React.FC = () => {
                   >
                     <td className="px-4 py-2.5 mono text-[var(--text-faint)]">{proc.pid}</td>
                     <td className="px-4 py-2.5 max-w-[240px]">
-                      <span className="block truncate text-[var(--text)]" title={proc.name}>
-                        {proc.name}
-                      </span>
+                      <div className="flex items-center gap-2">
+                        <span className="block truncate text-[var(--text)] max-w-[110px] sm:max-w-none" title={proc.name}>
+                          {proc.name}
+                        </span>
+                        {/* Below sm the Assign column is hidden; keep the action beside the name, inside the first screenful. */}
+                        <span className="sm:hidden">{assignButton(proc)}</span>
+                      </div>
+                    </td>
+                    <td className="px-4 py-2.5 max-w-[200px] hidden sm:table-cell">
+                      <span className="block truncate" title={proc.project}>{proc.project}</span>
+                      {proc.group !== proc.project && (
+                        <span className="block truncate text-xs text-[var(--text-faint)]" title={proc.group}>{proc.group}</span>
+                      )}
                     </td>
                     <td className="px-4 py-2.5 mono text-right" style={{ color: levelColor(proc.cpu_percent) }}>
                       {proc.cpu_percent.toFixed(1)}
@@ -170,6 +195,9 @@ export const ProcessTable: React.FC = () => {
                         )}
                       </td>
                     )}
+                    <td className="px-4 py-2.5 text-right hidden sm:table-cell">
+                      {assignButton(proc)}
+                    </td>
                     {canKill && (
                       <td className="px-4 py-2.5 text-right">
                         <button
@@ -189,6 +217,15 @@ export const ProcessTable: React.FC = () => {
           </table>
         </div>
       </div>
+
+      {assigning && (
+        <AssignProject
+          key={assigning.pid}
+          proc={assigning}
+          projects={data?.processes.map((p) => p.project) ?? []}
+          onClose={() => setAssigning(null)}
+        />
+      )}
 
       {data && (
         <div className="px-5 py-2.5 flex justify-between items-center border-t border-[var(--border)]">
