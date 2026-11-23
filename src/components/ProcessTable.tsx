@@ -58,7 +58,7 @@ export const ProcessTable: React.FC = () => {
     </button>
   );
 
-  const colCount = 6 + (showGpu ? 1 : 0) + (canKill ? 1 : 0);
+  const colCount = 7 + (showGpu ? 1 : 0) + (canKill ? 1 : 0);
   const th = "px-4 py-2.5 text-xs font-medium text-[var(--text-faint)] text-left";
   const thNum = "px-4 py-2.5 text-xs font-medium text-[var(--text-faint)] text-right";
 
@@ -170,6 +170,10 @@ export const ProcessTable: React.FC = () => {
                         {/* Below sm the Assign column is hidden; keep the action beside the name, inside the first screenful. */}
                         <span className="sm:hidden">{assignButton(proc)}</span>
                       </div>
+                      {/* Below sm the Project column is hidden; show the current assignment under the name. */}
+                      <span className="block truncate text-xs text-[var(--text-faint)] max-w-[170px] sm:hidden" title={proc.project}>
+                        {proc.project}
+                      </span>
                     </td>
                     <td className="px-4 py-2.5 max-w-[200px] hidden sm:table-cell">
                       <span className="block truncate" title={proc.project}>{proc.project}</span>

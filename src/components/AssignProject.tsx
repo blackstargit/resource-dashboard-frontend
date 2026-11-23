@@ -44,7 +44,7 @@ export function AssignProject({
     if (blank || add.isLoading) return;
     try {
       await addRule({ kind, match, project: project.trim() }).unwrap();
-      onClose();
+      dialog.current?.close(); // close event -> onClose; native close restores focus to the trigger
     } catch {
       /* shown from add.error */
     }
@@ -89,14 +89,20 @@ export function AssignProject({
         <fieldset className="flex flex-col gap-3 min-w-0">
           <legend className="sr-only">Apply to</legend>
           <label className="flex items-start gap-2 text-sm">
-            <input type="radio" name={`${id}-kind`} checked={kind === "group"} onChange={() => setKind("group")} className="mt-1" />
+            <input type="radio" name={`${id}-kind`} checked={kind === "group"} onChange={() => {
+                add.reset();
+                setKind("group");
+              }} className="mt-1" />
             <span>
               Whole group <span className="mono">{proc.group}</span>
               <span className="block text-xs text-[var(--text-faint)]">Includes past history; undo by deleting the rule.</span>
             </span>
           </label>
           <label className="flex items-start gap-2 text-sm">
-            <input type="radio" name={`${id}-kind`} checked={kind === "command"} onChange={() => setKind("command")} className="mt-1" />
+            <input type="radio" name={`${id}-kind`} checked={kind === "command"} onChange={() => {
+                add.reset();
+                setKind("command");
+              }} className="mt-1" />
             <span className="flex-1 min-w-0">
               Command contains
               <span className="block text-xs text-[var(--text-faint)]">From now on only.</span>
