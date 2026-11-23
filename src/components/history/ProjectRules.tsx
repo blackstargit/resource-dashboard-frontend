@@ -2,14 +2,13 @@ import { useId, useState, type FormEvent } from "react";
 import { Trash2 } from "lucide-react";
 import { useAddRuleMutation, useDeleteRuleMutation, useGetRulesQuery } from "../../store/api";
 import type { ProjectRule, ProjectTotal } from "../../types";
-import { projectColor } from "../../lib/colors";
 import { knownProjects, ruleError } from "../../lib/rules";
 
 const field =
   "text-sm px-3 py-1.5 rounded-[var(--radius-sm)] bg-[var(--surface-2)] border border-[var(--border)] text-[var(--text)] placeholder:text-[var(--text-faint)] focus:outline-none focus:border-[var(--border-strong)]";
 
-/** Lists project rules and lets the user add or remove them. */
-export function ProjectRules({ totals }: { totals: ProjectTotal[] }) {
+/** Lists project rules and lets the user add or remove them. `colorFor` is the History charts' palette. */
+export function ProjectRules({ totals, colorFor }: { totals: ProjectTotal[]; colorFor: (project: string) => string }) {
   const id = useId();
   const { data: rules = [], isLoading, error } = useGetRulesQuery();
   const [addRule, add] = useAddRuleMutation();
@@ -65,7 +64,7 @@ export function ProjectRules({ totals }: { totals: ProjectTotal[] }) {
                     <span className="mono">{r.match}</span> <span aria-hidden>→</span>
                     <span className="sr-only"> assigned to </span>{" "}
                     <span className="inline-flex items-center gap-1.5">
-                      <span className="w-2 h-2 rounded-full" style={{ background: projectColor(r.project) }} aria-hidden />
+                      <span className="w-2 h-2 rounded-full" style={{ background: colorFor(r.project) }} aria-hidden />
                       {r.project}
                     </span>
                   </td>

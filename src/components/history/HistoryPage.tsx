@@ -212,7 +212,7 @@ export function HistoryPage() {
         </div>
       )}
 
-      <ProjectRules totals={data?.totals ?? []} />
+      <ProjectRules totals={data?.totals ?? []} colorFor={colorFor} />
     </main>
   );
 }

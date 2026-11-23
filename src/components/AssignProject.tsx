@@ -3,6 +3,15 @@ import { useAddRuleMutation, useGetRulesQuery } from "../store/api";
 import type { ProjectRule, TopProcess } from "../types";
 import { knownProjects, ruleError } from "../lib/rules";
 
+/** Groups that collect unrelated processes, so assigning the whole group is rarely what's meant. */
+const isCatchAll = (group: string) => group === "system" || group === "other" || /^user-\d+$/.test(group);
+
+/** The process name if the command line contains it, else the basename of the first cmdline token (e.g. VS Code's `MainThread`). */
+function commandPrefill(proc: TopProcess): string {
+  if (!proc.cmdline || proc.cmdline.includes(proc.name)) return proc.name;
+  return proc.cmdline.split(" ")[0].split("/").pop() || proc.name;
+}
+
 const field =
   "text-sm px-3 py-1.5 rounded-[var(--radius-sm)] bg-[var(--surface-2)] border border-[var(--border)] text-[var(--text)] placeholder:text-[var(--text-faint)] focus:outline-none focus:border-[var(--border-strong)]";
 
@@ -27,8 +36,9 @@ export function AssignProject({
   const input = useRef<HTMLInputElement>(null);
   const { data: rules = [] } = useGetRulesQuery();
   const [addRule, add] = useAddRuleMutation();
-  const [kind, setKind] = useState<ProjectRule["kind"]>("group");
-  const [command, setCommand] = useState(proc.name);
+  const catchAll = isCatchAll(proc.group);
+  const [kind, setKind] = useState<ProjectRule["kind"]>(catchAll ? "command" : "group");
+  const [command, setCommand] = useState(() => commandPrefill(proc));
   const [project, setProject] = useState("");
 
   useEffect(() => {
@@ -96,6 +106,11 @@ export function AssignProject({
             <span>
               Whole group <span className="mono">{proc.group}</span>
               <span className="block text-xs text-[var(--text-faint)]">Includes past history; undo by deleting the rule.</span>
+              {catchAll && (
+                <span className="block text-xs text-[var(--warn)]">
+                  This group also holds unrelated processes; assigning it relabels all of them.
+                </span>
+              )}
             </span>
           </label>
           <label className="flex items-start gap-2 text-sm">
@@ -120,8 +135,13 @@ export function AssignProject({
                   add.reset();
                   setCommand(e.target.value);
                 }}
+                aria-describedby={`${id}-nomatch`}
                 className={`${field} mono`}
               />
+              {/* The cmdline is redacted, but a plain name rarely is; Save stays enabled for broader rules. */}
+              {command.trim() && !proc.cmdline.includes(command.trim()) && (
+                <p id={`${id}-nomatch`} className="text-xs text-[var(--warn)]">Doesn't match this process's command line.</p>
+              )}
               {proc.cmdline && (
                 <p className="mono text-xs text-[var(--text-faint)] break-all max-h-16 overflow-y-auto">{proc.cmdline}</p>
               )}
