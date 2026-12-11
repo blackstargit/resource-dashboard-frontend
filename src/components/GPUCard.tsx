@@ -37,10 +37,21 @@ export const GPUCard: React.FC<GPUCardProps> = ({ gpu }) => {
         </div>
         <span
           className="mono text-2xl font-semibold leading-none"
-          style={{ color: levelColor(gpu.load_percent) }}
+          style={{
+            color:
+              gpu.load_percent != null
+                ? levelColor(gpu.load_percent)
+                : "var(--text-faint)",
+          }}
         >
-          {Math.round(gpu.load_percent)}
-          <span className="text-sm text-[var(--text-faint)]">%</span>
+          {gpu.load_percent != null ? (
+            <>
+              {Math.round(gpu.load_percent)}
+              <span className="text-sm text-[var(--text-faint)]">%</span>
+            </>
+          ) : (
+            <span className="text-base">N/A</span>
+          )}
         </span>
       </div>
 
@@ -48,21 +59,41 @@ export const GPUCard: React.FC<GPUCardProps> = ({ gpu }) => {
         <div className="flex justify-between text-xs">
           <span className="text-[var(--text-muted)]">VRAM</span>
           <span className="mono text-[var(--text-muted)]">
-            {gpu.memory_used_gb.toFixed(1)} / {gpu.memory_total_gb.toFixed(1)} GB
-            <span className="text-[var(--text-faint)]">
-              {" "}
-              ({Math.round(gpu.memory_percent)}%)
-            </span>
+            {gpu.memory_used_gb != null ? (
+              <>
+                {gpu.memory_used_gb.toFixed(1)} / {gpu.memory_total_gb.toFixed(1)} GB
+                {gpu.memory_percent != null && (
+                  <span className="text-[var(--text-faint)]">
+                    {" "}
+                    ({Math.round(gpu.memory_percent)}%)
+                  </span>
+                )}
+              </>
+            ) : (
+              <>
+                {gpu.memory_total_gb.toFixed(1)} GB
+                <span className="text-[var(--text-faint)]"> (usage N/A)</span>
+              </>
+            )}
           </span>
         </div>
-        <Bar pct={gpu.memory_percent} />
+        <Bar pct={gpu.memory_percent ?? 0} />
       </div>
 
       {/* sub-card line: temp / power / clock / fan */}
       <div className="grid grid-cols-4 gap-2 pt-3 border-t border-dashed border-[var(--border)]">
         <Cell label="Temp">
-          <span style={{ color: tempColor(gpu.temp_celsius) }}>
-            {gpu.temp_celsius > 0 ? `${gpu.temp_celsius}°C` : "N/A"}
+          <span
+            style={{
+              color:
+                gpu.temp_celsius != null && gpu.temp_celsius > 0
+                  ? tempColor(gpu.temp_celsius)
+                  : "var(--text)",
+            }}
+          >
+            {gpu.temp_celsius != null && gpu.temp_celsius > 0
+              ? `${gpu.temp_celsius}°C`
+              : "N/A"}
           </span>
         </Cell>
         <Cell label="Power">

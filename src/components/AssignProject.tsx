@@ -4,12 +4,14 @@ import type { ProjectRule, TopProcess } from "../types";
 import { knownProjects, ruleError } from "../lib/rules";
 
 /** Groups that collect unrelated processes, so assigning the whole group is rarely what's meant. */
-const isCatchAll = (group: string) => group === "system" || group === "other" || /^user-\d+$/.test(group);
+const isCatchAll = (group: string) => group === "system" || group === "other" || /^user-.+/.test(group);
 
-/** The process name if the command line contains it, else the basename of the first cmdline token (e.g. VS Code's `MainThread`). */
+/** The process name if the command line contains it, else the basename of the executable (handles POSIX `/` and Windows `\` paths, including spaces). */
 function commandPrefill(proc: TopProcess): string {
   if (!proc.cmdline || proc.cmdline.includes(proc.name)) return proc.name;
-  return proc.cmdline.split(" ")[0].split("/").pop() || proc.name;
+  const exeMatch = proc.cmdline.match(/^(.+?\.exe)(?:\s|$)/i);
+  const first = exeMatch ? exeMatch[1] : proc.cmdline.split(" ")[0];
+  return first.split(/[/\\]/).pop() || proc.name;
 }
 
 const field =

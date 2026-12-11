@@ -16,6 +16,7 @@ export interface RAMStats {
   swap_total_gb: number;
   swap_used_gb: number;
   swap_percent: number;
+  error?: string;
 }
 
 export interface DiskStats {
@@ -23,18 +24,18 @@ export interface DiskStats {
   used_gb: number;
   free_gb: number;
   percent: number;
-  read_mb: number;
-  write_mb: number;
+  read_mb: number | null;
+  write_mb: number | null;
 }
 
 export interface GPUStats {
   gpu_id: number;
   name: string;
-  load_percent: number;
-  memory_used_gb: number;
+  load_percent: number | null;
+  memory_used_gb: number | null;
   memory_total_gb: number;
-  memory_percent: number;
-  temp_celsius: number;
+  memory_percent: number | null;
+  temp_celsius: number | null;
   power_w?: number | null;
   power_limit_w?: number | null;
   clock_sm_mhz?: number | null;
@@ -65,7 +66,7 @@ export interface ProcessStats {
   memory_mb: number;
   memory_percent: number;
   num_threads: number;
-  num_fds: number;
+  num_fds: number | null;
 }
 
 export interface SystemInfoStats {
