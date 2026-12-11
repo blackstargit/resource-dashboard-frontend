@@ -1,4 +1,4 @@
-import React, { useState, useMemo } from "react";
+import React, { useState, useMemo, useEffect } from "react";
 import { Search, X } from "lucide-react";
 import { useProcessList } from "../hooks/useProcessList";
 import { useGetMeQuery } from "../store/api";
@@ -16,11 +16,28 @@ const TABS: { key: ProcessSortKey; label: string }[] = [
 export const ProcessTable: React.FC = () => {
   const [sortBy, setSortBy] = useState<ProcessSortKey>("cpu");
   const [search, setSearch] = useState("");
+  const [debouncedSearch, setDebouncedSearch] = useState("");
   const [killingPid, setKillingPid] = useState<number | null>(null);
   const [killError, setKillError] = useState<string | null>(null);
   // Snapshot, not a pid lookup: the dialog must outlive the row scrolling out of the 2 s poll.
   const [assigning, setAssigning] = useState<TopProcess | null>(null);
-  const { data, isLoading, error, killProcess } = useProcessList(sortBy, 25, 2000);
+
+  // Debounce backend search so typing stays light; clearing takes effect immediately via activeSearch.
+  useEffect(() => {
+    const trimmed = search.trim();
+    if (!trimmed) return;
+    const id = window.setTimeout(() => setDebouncedSearch(trimmed), 250);
+    return () => window.clearTimeout(id);
+  }, [search]);
+
+  const activeSearch = search.trim() ? debouncedSearch : "";
+
+  const { data, isLoading, error, killProcess } = useProcessList(
+    sortBy,
+    25,
+    2000,
+    activeSearch,
+  );
   // Server-side flag: terminating host processes is opt-in (ALLOW_PROCESS_KILL).
   const { data: me } = useGetMeQuery();
   const canKill = me?.allow_process_kill === true;
@@ -234,7 +251,12 @@ export const ProcessTable: React.FC = () => {
       {data && (
         <div className="px-5 py-2.5 flex justify-between items-center border-t border-[var(--border)]">
           <span className="text-xs text-[var(--text-faint)]">
-            Top {data.total_shown} · sorted by {data.sort_by}
+            {activeSearch
+              ? data.total_matched != null && data.total_matched > data.total_shown
+                ? `Top ${data.total_shown} of ${data.total_matched} matching`
+                : `${data.total_shown} matching`
+              : `Top ${data.total_shown}`}{" "}
+            · sorted by {data.sort_by}
           </span>
           <span className="mono text-xs text-[var(--text-faint)]">
             {new Date(data.timestamp * 1000).toLocaleTimeString()}

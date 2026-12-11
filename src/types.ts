@@ -109,6 +109,7 @@ export interface TopProcess {
 export interface ProcessListResponse {
   processes: TopProcess[];
   total_shown: number;
+  total_matched?: number;
   sort_by: string;
   gpu_available: boolean;
   timestamp: number;

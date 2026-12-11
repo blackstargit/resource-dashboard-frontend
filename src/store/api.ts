@@ -131,10 +131,16 @@ export const dashboardApi = createApi({
 
     getProcesses: build.query<
       ProcessListResponse,
-      { sortBy: ProcessSortKey; limit: number }
+      { sortBy: ProcessSortKey; limit: number; search?: string }
     >({
-      query: ({ sortBy, limit }) =>
-        `/resources/processes?sort_by=${sortBy}&limit=${limit}`,
+      query: ({ sortBy, limit, search }) => {
+        const params = new URLSearchParams({
+          sort_by: sortBy,
+          limit: String(limit),
+        });
+        if (search) params.set("search", search);
+        return `/resources/processes?${params.toString()}`;
+      },
       providesTags: ["Processes"],
     }),
 

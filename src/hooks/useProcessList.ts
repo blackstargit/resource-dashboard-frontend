@@ -10,9 +10,10 @@ export function useProcessList(
   sortBy: ProcessSortKey = "cpu",
   limit: number = 25,
   intervalMs: number = 2000,
+  search: string = "",
 ) {
   const { data, isLoading, error } = useGetProcessesQuery(
-    { sortBy, limit },
+    { sortBy, limit, search: search.trim() || undefined },
     { pollingInterval: intervalMs },
   );
   const [kill] = useKillProcessMutation();
