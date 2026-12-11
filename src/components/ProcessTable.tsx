@@ -7,6 +7,9 @@ import { fmtMb } from "../lib/format";
 import type { ProcessSortKey, TopProcess } from "../types";
 import { AssignProject } from "./AssignProject";
 
+const DEFAULT_PROCESS_LIMIT = 25;
+const EXPANDED_PROCESS_LIMIT = 75;
+
 const TABS: { key: ProcessSortKey; label: string }[] = [
   { key: "cpu", label: "CPU" },
   { key: "memory", label: "Memory" },
@@ -15,6 +18,7 @@ const TABS: { key: ProcessSortKey; label: string }[] = [
 
 export const ProcessTable: React.FC = () => {
   const [sortBy, setSortBy] = useState<ProcessSortKey>("cpu");
+  const [expanded, setExpanded] = useState(false);
   const [search, setSearch] = useState("");
   const [debouncedSearch, setDebouncedSearch] = useState("");
   const [killingPid, setKillingPid] = useState<number | null>(null);
@@ -31,10 +35,11 @@ export const ProcessTable: React.FC = () => {
   }, [search]);
 
   const activeSearch = search.trim() ? debouncedSearch : "";
+  const limit = expanded ? EXPANDED_PROCESS_LIMIT : DEFAULT_PROCESS_LIMIT;
 
   const { data, isLoading, error, killProcess } = useProcessList(
     sortBy,
-    25,
+    limit,
     2000,
     activeSearch,
   );
@@ -42,6 +47,9 @@ export const ProcessTable: React.FC = () => {
   const { data: me } = useGetMeQuery();
   const canKill = me?.allow_process_kill === true;
   const showGpu = data?.gpu_available === true;
+  const totalMatched = data?.total_matched ?? data?.total_shown ?? 0;
+  const expandedTarget = Math.min(totalMatched, EXPANDED_PROCESS_LIMIT);
+  const canToggleExpand = expanded || totalMatched > DEFAULT_PROCESS_LIMIT;
 
   const filtered = useMemo(() => {
     if (!data) return [];
@@ -249,15 +257,30 @@ export const ProcessTable: React.FC = () => {
       )}
 
       {data && (
-        <div className="px-5 py-2.5 flex justify-between items-center border-t border-[var(--border)]">
-          <span className="text-xs text-[var(--text-faint)]">
-            {activeSearch
-              ? data.total_matched != null && data.total_matched > data.total_shown
-                ? `Top ${data.total_shown} of ${data.total_matched} matching`
-                : `${data.total_shown} matching`
-              : `Top ${data.total_shown}`}{" "}
-            · sorted by {data.sort_by}
-          </span>
+        <div className="px-5 py-2.5 flex flex-wrap justify-between items-center gap-2 border-t border-[var(--border)]">
+          <div className="flex items-center gap-3">
+            <span className="text-xs text-[var(--text-faint)]">
+              {activeSearch
+                ? data.total_matched != null && data.total_matched > data.total_shown
+                  ? `Top ${data.total_shown} of ${data.total_matched} matching`
+                  : `${data.total_shown} matching`
+                : data.total_matched != null && data.total_matched > data.total_shown
+                  ? `Top ${data.total_shown} of ${data.total_matched}`
+                  : `Top ${data.total_shown}`}{" "}
+              · sorted by {data.sort_by}
+            </span>
+            {canToggleExpand && (
+              <button
+                type="button"
+                onClick={() => setExpanded((prev) => !prev)}
+                className="text-xs font-medium px-2.5 py-1 rounded-[var(--radius-sm)] bg-[var(--surface-2)] hover:bg-[var(--accent)] text-[var(--text-muted)] hover:text-[var(--text)] border border-[var(--border)] transition-colors"
+              >
+                {expanded
+                  ? `Show top ${DEFAULT_PROCESS_LIMIT}`
+                  : `See All (${expandedTarget})`}
+              </button>
+            )}
+          </div>
           <span className="mono text-xs text-[var(--text-faint)]">
             {new Date(data.timestamp * 1000).toLocaleTimeString()}
           </span>
